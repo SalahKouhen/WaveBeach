@@ -1,9 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class WaveManager : MonoBehaviour
 {
+
+    public Slider dimSlider;
 
     public Material waveMaterial;
     public Texture2D waveTexture;
@@ -13,26 +16,30 @@ public class WaveManager : MonoBehaviour
     float[][] wave, wavep1, wavem1; // p1 is for plus 1 (in future 1 t step)
 
     [Header("Dimensions")]
-    float Lx = 10;
-    float Ly = 10;
-    [SerializeField] float dx = 0.1f;
-    float dy { get => dx; }
-    int nx, ny;
+    float Lx = 1;
+    float Ly = 1;
+    private float dx;
+    private float dy; 
+    private int nx, ny;
 
     float CFL = 0.5f;
     float c = 1;
     float dt;
     float t;
     [SerializeField] float floatToColorMultiplier = 2f;
-    [SerializeField] float freq = 2f;
+    [SerializeField] float freq = 10f;      
     [SerializeField] float dampingFactor = 0.9f;
-    [SerializeField] Vector2Int pulsePosition = new Vector2Int(50,50);
+    private Vector2Int pulsePosition;
 
     // Start is called before the first frame update
     void Start()
     {
-        nx = Mathf.FloorToInt(Lx / dx);
-        ny = Mathf.FloorToInt(Ly / dy);
+        dimSlider.onValueChanged.AddListener(delegate { UpdateTexture(); });
+
+        nx = (int)dimSlider.value;
+        ny = nx;
+        dx = Lx / nx;
+        dy = Ly / ny;
         waveTexture = new Texture2D(nx, ny, TextureFormat.RGBA32, false);
 
         // TO DO: Change this to jagged array and see if faster
@@ -73,8 +80,11 @@ public class WaveManager : MonoBehaviour
         }
 
         //Add the drip
-        wave[pulsePosition.x][pulsePosition.y] = dt * dt * 20 * Mathf.Cos(t * Mathf.Rad2Deg * freq / 100f);
-
+        if ((pulsePosition.x < nx) & (pulsePosition.y < ny))
+        {
+            wave[pulsePosition.x][pulsePosition.y] = dt * dt * 20 * Mathf.Cos(t * Mathf.Rad2Deg * freq / 100f);
+        }
+            
         for (int i = 1; i < nx - 1; i++)
         {
             for (int j = 1; j < ny - 1; j++)
@@ -121,8 +131,8 @@ public class WaveManager : MonoBehaviour
         {
             for (int j = 0; j < ny; j++)
             {
-                float val = floatToColorMultiplier * wave[i][j];
-                tex.SetPixel(i, j, new Color(val + 0.5f, val + 0.5f, val + 0.5f, 1f));
+                float val = floatToColorMultiplier * wave[i][j]; 
+                tex.SetPixel(i, j, new Color(-val + 0.5f, -val + 0.5f, -val + 0.5f, 1f));
 
             }
         }
@@ -146,5 +156,26 @@ public class WaveManager : MonoBehaviour
         WaveStep();
         ApplyMatrixToTexture(wave, ref waveTexture, floatToColorMultiplier);
         
+    }
+
+    void UpdateTexture()
+    {
+        nx = (int)dimSlider.value;
+        ny = nx;
+        dx = Lx / nx;
+        dy = Ly / ny;
+        waveTexture = new Texture2D(nx, ny, TextureFormat.RGBA32, false);
+
+        wave = new float[nx][];
+        wavep1 = new float[nx][];
+        wavem1 = new float[nx][];
+        for (int i = 0; i < nx; i++)
+        {
+            wave[i] = new float[ny];
+            wavep1[i] = new float[ny];
+            wavem1[i] = new float[ny];
+        }
+        waveMaterial.SetTexture("_MainTex", waveTexture);
+        waveMaterial.SetTexture("_Displacement", waveTexture);
     }
 }

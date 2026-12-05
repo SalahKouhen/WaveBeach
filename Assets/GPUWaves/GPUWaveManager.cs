@@ -1,21 +1,27 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class GPUWaveManager : MonoBehaviour
 {
+    public Slider dimSlider;
+
     public ComputeShader waveCompute;
     public RenderTexture wave, wavep1, wavem1;
-    public Vector2Int resolution;
+    private Vector2Int resolution;
 
     public Material waveMaterial;
 
     public Vector3 effect; //x,y,strength of wave effect
-    public float dispersion = 0.98f;
+    private float dispersion = 0.98f;
 
     // Start is called before the first frame update
     void Start()
     {
+        resolution = new Vector2Int((int)dimSlider.value, (int)dimSlider.value);
+        dimSlider.onValueChanged.AddListener(delegate { UpdateTextures(); });
+
         InitializeTexture(ref wave);
         InitializeTexture(ref wavep1);
         InitializeTexture(ref wavem1);
@@ -58,6 +64,17 @@ public class GPUWaveManager : MonoBehaviour
         {
             effect = new Vector3(hit.textureCoord.x * resolution.x, hit.textureCoord.y * resolution.y, 1);
         }
+    }
+
+    void UpdateTextures()
+    {
+        resolution = new Vector2Int((int)dimSlider.value, (int)dimSlider.value);
+
+        InitializeTexture(ref wave);
+        InitializeTexture(ref wavep1);
+        InitializeTexture(ref wavem1);
+
+        waveMaterial.mainTexture = wave;
     }
 
 }
